@@ -1,20 +1,28 @@
-from typing import Annotated
+from math import ceil
 
-from fastapi import Query
 
 from index import app
 from models import Members, MemberPost
-from sqlmodel import Session, select
+from sqlmodel import Session, select, func
 from db_config import engine
 
 
 
 @app.get('/members', tags=['Members'])
-def get_members(offset: int = 0, limit: Annotated[int, Query(le=100)] = 100):
+def get_members(offset: int = 0, limit: int = 5):
     statement = select(Members).offset(offset).limit(limit)
     with Session(engine) as session:
         members = session.exec(statement).all()
-    return [member.model_dump() for member in members]
+        total = session.exec(select(func.count(Members.id))).one()
+        print(total)
+
+    return {
+        'data'  : [member.model_dump() for member in members],
+        'page'  : (offset/limit),
+        'limit' : limit,
+        'total' : total,
+        'total_pages' : ceil(int(total)/limit)
+    }
 
 
 @app.get('/members/{member_id}', tags=['Members'])
