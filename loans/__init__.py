@@ -1,1 +1,1 @@
-import loans.loan_routes
+import loans.routes
